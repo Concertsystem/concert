@@ -1,0 +1,146 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ร้านค้างานคอนเสิร์ต</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+body{font-family:sans-serif;max-width:480px;margin:auto;padding:12px;background:#f4f2fa;color:#1d1633}
+input,select,button{font-size:17px;padding:12px;margin:4px 0;width:100%;box-sizing:border-box;border:1px solid #aaa;border-radius:8px}
+button{background:#4b2aad;color:#fff;border:0}[hidden]{display:none!important}
+.box{padding:20px;border-radius:12px;color:#fff;font-size:22px;text-align:center;margin:8px 0;white-space:pre-line}
+.card{background:#fff;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}.card input{width:24px;height:24px}details{background:#fff;border-radius:10px;padding:10px;margin:8px 0}summary{font-weight:bold;padding:6px}canvas{max-width:100%;display:block;margin:8px auto}
+</style><style>body{background:linear-gradient(160deg,#efe7ff,#ffeef5 60%,#fff4e0);min-height:100vh}
+button{border-radius:14px;font-weight:bold;background:linear-gradient(90deg,#6a3de8,#c13bbd)}input,select{border-radius:14px}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}#nav[hidden]{display:none}
+#nav button{height:120px;font-size:19px;white-space:pre-line;margin:0;box-shadow:0 6px 14px #0002}
+details[data-s]{display:none;border-radius:18px;box-shadow:0 6px 18px #0002}details[data-s][open]{display:block}
+summary{list-style:none;font-size:22px;color:#4b2aad}.card{border-left:6px solid #c13bbd}#back{background:#444}</style></head><body>
+<p><a href="./">← หน้าบัตร / เข้าสู่ระบบ</a></p><p id="msg">กำลังตรวจสิทธิ์...</p>
+<main id="app" hidden><div id="nav"></div><button id="back" hidden>← เมนูหลัก</button><details id="sShop" data-s="🛒 ขายของ" data-c="#d63a7a"><summary>🛒 ขายของ</summary><div id="tabs"></div><div id="menu"></div><h2 id="total"></h2><div id="pay"></div>
+<button id="bCash">รับเงินสด</button><button id="bQr">โอน / แสดง QR</button><button id="bClear">ล้างรายการ</button></details>
+<div id="admin" hidden>
+<details id="sProd" data-s="📦 สินค้าและสต๊อก" data-c="#e07a10"><summary>📦 สินค้าและสต๊อก</summary><input id="pid" type="hidden"><input id="pn" placeholder="ชื่อสินค้า"><input id="pp" type="number" placeholder="ราคา (บาท)"><input id="ps" type="number" placeholder="จำนวนคงเหลือ"><select id="pc"><option value="drink">เครื่องดื่ม</option><option value="food">ของกิน</option></select><button id="bSave">บันทึกสินค้า</button><div id="plist"></div></details>
+<details id="sPay" data-s="💳 ช่องทางรับเงิน" data-c="#1f6fd6"><summary>💳 ช่องทางรับเงิน</summary><input id="ppid" inputmode="numeric" placeholder="เบอร์พร้อมเพย์ (QR ใส่ยอดให้เอง)"><input id="acc" placeholder="ธนาคาร เลขบัญชี ชื่อบัญชี"><label>หรือรูป QR ร้านค้า<input id="img" type="file" accept="image/*"></label><button id="bPay">บันทึกช่องทางรับเงิน</button></details>
+<details id="sSum" data-s="📊 สรุปยอดขาย" data-c="#1b8a4b"><summary>📊 สรุปยอดขาย</summary><input id="day" type="date"><button id="bSum">ดูยอดของวันนี้/วันที่เลือก</button><div id="sum"></div><button id="bCsv">ดาวน์โหลดรายการขาย</button></details>
+</div></main>
+<script>
+let cur=null;
+function nav(){
+ const secs=[...document.querySelectorAll("details[data-s]")],ok=s=>!s.dataset.off&&!s.closest("#admin[hidden]");
+ if(cur&&!ok(cur))cur=null;
+ secs.forEach(s=>{if(s.open!==(s===cur))s.open=s===cur});
+ const m=document.getElementById("nav");m.hidden=!!cur;document.getElementById("back").hidden=!cur;
+ const tile=(text,color,fn)=>{const b=document.createElement("button");b.textContent=text.replace(" ","\n");b.style.background=color;b.onclick=fn;return b};
+ const list=secs.filter(ok).map(s=>tile(s.dataset.s,s.dataset.c,()=>{cur=s;nav()}));
+ const link=document.body.dataset.link;
+ if(link){const [url,text]=link.split("|");list.push(tile(text,"#0f9d8a",()=>location.href=url))}
+ m.replaceChildren(...list);
+}
+function go(id){cur=document.getElementById(id);nav()}
+document.getElementById("back").onclick=()=>{window.stopCam&&window.stopCam();cur=null;nav();scrollTo(0,0)};
+document.querySelectorAll("details[data-s]>summary").forEach(x=>x.onclick=e=>e.preventDefault());
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,collection,query,where,orderBy,getDocs,setDoc,deleteDoc,onSnapshot,runTransaction,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const config={apiKey:"AIzaSyDPWdQml1_Ycq5OtpSmkDqw-e7EG4GIJyQ",authDomain:"my-concert-46466.firebaseapp.com",projectId:"my-concert-46466",appId:"1:68349227334:web:7ef66826dc4a02e955f547"};
+const fb=initializeApp(config),auth=getAuth(fb),db=getFirestore(fb),$=id=>document.getElementById(id);
+const NAMES={drink:"เครื่องดื่ม",food:"ของกิน"};
+let me,cat,products=[],cart={},pay={},started=false;
+const el=(t,x="")=>{const e=document.createElement(t);e.textContent=x;return e};
+const btn=(x,fn)=>{const b=el("button",x);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert("ไม่สำเร็จ: "+e.message)}b.disabled=false};return b};
+const on=(id,fn)=>{const b=$(id);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert("ไม่สำเร็จ: "+e.message)}b.disabled=false}};
+const cats=()=>me.role==="admin"?["drink","food"]:["drink","food"].filter(c=>(me.perms||[]).includes(c));
+const items=()=>Object.entries(cart).map(([id,qty])=>{const p=products.find(x=>x.id===id);return p&&{id,name:p.name,price:p.price,qty}}).filter(x=>x&&x.qty>0);
+const sum=()=>items().reduce((a,i)=>a+i.price*i.qty,0);
+
+onAuthStateChanged(auth,u=>{
+ if(!u){$("msg").textContent="กรุณาเข้าสู่ระบบก่อน";return}
+ onSnapshot(doc(db,"users",u.uid),s=>{
+  me=s.data();const ok=me&&(me.role==="admin"||(me.approved&&cats().length));
+  $("app").hidden=!ok;$("msg").textContent=ok?`ผู้ใช้: ${me.fullName||"admin"}`:"บัญชีนี้ยังไม่ได้รับสิทธิ์ขาย";
+  if(!ok)return;$("admin").hidden=me.role!=="admin";document.body.dataset.link="./|🎟️ หน้าบัตร";nav();if(!cats().includes(cat))cat=cats()[0];
+  if(!started){started=true;
+   onSnapshot(collection(db,"products"),q=>{products=q.docs.map(d=>({id:d.id,...d.data()}));draw()});
+   onSnapshot(doc(db,"settings","pay"),d=>pay=d.data()||{});
+  }
+  draw();
+ });
+});
+function draw(){
+ $("tabs").replaceChildren(...cats().map(c=>btn((c===cat?"● ":"")+NAMES[c],async()=>{cat=c;cart={};draw()})));
+ $("menu").replaceChildren(...products.filter(p=>p.cat===cat).map(p=>{
+  const d=el("div",`${p.name}  ${p.price} บาท\nเหลือ ${p.stock} | เลือก ${cart[p.id]||0}`);d.className="card";
+  const step=n=>{cart[p.id]=Math.max(0,Math.min(p.stock,(cart[p.id]||0)+n));draw()};
+  d.append(btn("+ เพิ่ม",async()=>step(1)),btn("− ลด",async()=>step(-1)));return d;
+ }));
+ $("total").textContent=`รวม ${sum()} บาท`;$("pay").replaceChildren();
+ if(me.role==="admin")$("plist").replaceChildren(...products.map(p=>{
+  const d=el("div",`${p.name} | ${p.price} บาท | เหลือ ${p.stock}`);d.className="card";
+  d.append(btn("แก้ไข",async()=>{$("pid").value=p.id;$("pn").value=p.name;$("pp").value=p.price;$("ps").value=p.stock;$("pc").value=p.cat;$("pn").scrollIntoView()}),btn("ลบ",async()=>{if(confirm("ลบ "+p.name+"?"))await deleteDoc(doc(db,"products",p.id))}));
+  return d;
+ }));
+}
+async function sell(method){
+ const list=items(),sale=doc(collection(db,"sales"));
+ await runTransaction(db,async tx=>{
+  const snaps=[];for(const i of list)snaps.push(await tx.get(doc(db,"products",i.id)));
+  snaps.forEach((s,k)=>{const left=(s.data()?.stock??0)-list[k].qty;if(left<0)throw new Error(list[k].name+" สต๊อกไม่พอ");tx.update(s.ref,{stock:left})});
+  tx.set(sale,{items:list,total:list.reduce((a,i)=>a+i.price*i.qty,0),cat,method,by:auth.currentUser.email,name:me.fullName||"admin",at:serverTimestamp(),void:false});
+ });
+ cart={};draw();alert("บันทึกการขายแล้ว");
+}
+const f=(id,v)=>id+String(v.length).padStart(2,"0")+v;
+function promptpay(num,amt){
+ const phone=num.length===10;
+ let p=f("00","01")+f("01","12")+f("29",f("00","A000000677010111")+f(phone?"01":"02",phone?"0066"+num.slice(1):num))+f("53","764")+f("54",amt.toFixed(2))+f("58","TH")+"6304";
+ let c=0xFFFF;for(const ch of p){c^=ch.charCodeAt(0)<<8;for(let i=0;i<8;i++)c=(c&0x8000?(c<<1)^0x1021:c<<1)&0xFFFF}
+ return p+c.toString(16).toUpperCase().padStart(4,"0");
+}
+on("bCash",async()=>{if(sum()&&confirm(`รับเงินสด ${sum()} บาทแล้ว?`))await sell("เงินสด")});
+on("bQr",async()=>{
+ if(!sum())return alert("เลือกสินค้าก่อน");
+ const box=el("div");box.className="card";box.append(el("h2",`สแกนจ่าย ${sum()} บาท`));
+ if(pay.ppid){const q=el("div");new QRCode(q,{text:promptpay(pay.ppid,sum()),width:280,height:280});q.style.margin="16px";box.append(q)}
+ else if(pay.img){const i=new Image();i.src=pay.img;i.style.width="100%";box.append(i)}
+ box.append(el("p",pay.acc||""),btn("เงินเข้าบัญชีแล้ว บันทึกการขาย",async()=>sell("โอน")));
+ $("pay").replaceChildren(box);box.scrollIntoView();
+});
+on("bClear",async()=>{cart={};draw()});
+on("bSave",async()=>{
+ const name=$("pn").value.trim(),price=+$("pp").value,stock=+$("ps").value;
+ if(!name||!(price>0)||$("ps").value===""||!Number.isInteger(stock)||stock<0)return alert("กรอกชื่อ ราคา และจำนวนให้ถูกต้อง");
+ await setDoc($("pid").value?doc(db,"products",$("pid").value):doc(collection(db,"products")),{name,price,stock,cat:$("pc").value});
+ $("pid").value=$("pn").value=$("pp").value=$("ps").value="";
+});
+on("bPay",async()=>{
+ const ppid=$("ppid").value.replace(/\D/g,""),data={ppid,acc:$("acc").value.trim(),img:pay.img||""},file=$("img").files[0];
+ if(ppid&&ppid.length!==10&&ppid.length!==13)return alert("เบอร์พร้อมเพย์ต้องมี 10 หลัก");
+ if(file){const m=await createImageBitmap(file),k=Math.min(1,700/Math.max(m.width,m.height)),c=el("canvas");c.width=m.width*k;c.height=m.height*k;c.getContext("2d").drawImage(m,0,0,c.width,c.height);data.img=c.toDataURL("image/jpeg",0.85)}
+ await setDoc(doc(db,"settings","pay"),data);alert("บันทึกแล้ว");
+});
+async function daySales(){
+ const d=$("day").value?new Date($("day").value+"T00:00"):new Date();d.setHours(0,0,0,0);const end=new Date(d);end.setDate(end.getDate()+1);
+ return(await getDocs(query(collection(db,"sales"),where("at",">=",Timestamp.fromDate(d)),where("at","<",Timestamp.fromDate(end)),orderBy("at","desc")))).docs;
+}
+const line=s=>s.items.map(i=>`${i.name} x${i.qty}`).join(", ");
+async function summary(){
+ const docs=await daySales(),ok=docs.map(d=>d.data()).filter(s=>!s.void),group={};
+ const add=(k,q,m)=>{group[k]??=[0,0];group[k][0]+=q;group[k][1]+=m};
+ ok.forEach(s=>{add("ช่องทาง: "+s.method,1,s.total);add("หมวด: "+NAMES[s.cat],1,s.total);add("คนขาย: "+s.name,1,s.total);s.items.forEach(i=>add("สินค้า: "+i.name,i.qty,i.qty*i.price))});
+ const head=el("div",`ยอดรวม ${ok.reduce((a,s)=>a+s.total,0)} บาท | ${ok.length} บิล\n`+Object.keys(group).sort().map(k=>`${k} | ${group[k][0]} | ${group[k][1]} บาท`).join("\n"));head.className="card";
+ $("sum").replaceChildren(head,...docs.slice(0,30).map(d=>{
+  const s=d.data(),c=el("div",`${s.at.toDate().toLocaleTimeString("th-TH")} ${s.name} | ${line(s)} | ${s.total} บาท ${s.method}${s.void?" (ยกเลิกแล้ว)":""}`);c.className="card";
+  if(!s.void)c.append(btn("ยกเลิกบิล คืนสต๊อก",async()=>{if(!confirm("ยกเลิกบิลนี้?"))return;
+   await runTransaction(db,async tx=>{
+    if((await tx.get(d.ref)).data().void)return;
+    const snaps=[];for(const i of s.items)snaps.push(await tx.get(doc(db,"products",i.id)));
+    snaps.forEach((p,k)=>p.exists()&&tx.update(p.ref,{stock:p.data().stock+s.items[k].qty}));tx.update(d.ref,{void:true});
+   });await summary()}));
+  return c;
+ }));
+}
+on("bSum",summary);
+on("bCsv",async()=>{
+ const rows=(await daySales()).map(d=>{const s=d.data();return[s.at.toDate().toLocaleString("th-TH"),s.name,NAMES[s.cat],line(s),s.total,s.method,s.void?"ยกเลิก":""].map(v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replaceAll('"','""')}"`).join(",")});
+ const a=el("a");a.href=URL.createObjectURL(new Blob(["\ufeffเวลา,คนขาย,หมวด,รายการ,ยอด,ช่องทาง,สถานะ\n"+rows.join("\n")],{type:"text/csv"}));a.download="sales.csv";a.click();
+});
+</script></body></html>

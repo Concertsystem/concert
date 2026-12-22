@@ -1,0 +1,246 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บัตรคอนเสิร์ต</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+body{font-family:sans-serif;max-width:480px;margin:auto;padding:12px;background:#f4f2fa;color:#1d1633}
+input,select,button{font-size:17px;padding:12px;margin:4px 0;width:100%;box-sizing:border-box;border:1px solid #aaa;border-radius:8px}
+button{background:#4b2aad;color:#fff;border:0}[hidden]{display:none!important}
+.box{padding:20px;border-radius:12px;color:#fff;font-size:22px;text-align:center;margin:8px 0;white-space:pre-line}
+.card{background:#fff;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-line;overflow-wrap:anywhere}.card input{width:24px;height:24px}details{background:#fff;border-radius:10px;padding:10px;margin:8px 0}summary{font-weight:bold;padding:6px}canvas{max-width:100%;display:block;margin:8px auto}
+</style><style>body{background:linear-gradient(160deg,#efe7ff,#ffeef5 60%,#fff4e0);min-height:100vh}
+button{border-radius:14px;font-weight:bold;background:linear-gradient(90deg,#6a3de8,#c13bbd)}input,select{border-radius:14px}
+#nav{display:grid;grid-template-columns:1fr 1fr;gap:12px}#nav[hidden]{display:none}
+#nav button{height:120px;font-size:19px;white-space:pre-line;margin:0;box-shadow:0 6px 14px #0002}
+details[data-s]{display:none;border-radius:18px;box-shadow:0 6px 18px #0002}details[data-s][open]{display:block}
+summary{list-style:none;font-size:22px;color:#4b2aad}.card{border-left:6px solid #c13bbd}#back{background:#444}</style></head><body><p>เวอร์ชัน 8</p>
+<section id="login"><h2>เข้าสู่ระบบ</h2><input id="email" placeholder="ชื่อผู้ใช้ หรืออีเมล" autocapitalize="none"><input id="pass" type="password" placeholder="รหัสผ่าน"><button id="bLogin">เข้าสู่ระบบ</button></section>
+<section id="gate" hidden><h3 id="gmsg"></h3><div id="gform" hidden><input id="full" placeholder="ชื่อ-นามสกุลจริงของคุณ" maxlength="50"><button id="bName">ส่งชื่อขออนุมัติ</button></div><button id="bOut2">ออกจากระบบ</button></section>
+<main id="app" hidden><p id="hello"></p><div id="nav"></div><button id="back" hidden>← เมนูหลัก</button>
+<details id="sScan" data-s="📷 สแกนบัตร" data-c="#1b8a4b"><summary>📷 สแกนบัตร</summary><button id="bScan">เปิดกล้องสแกน</button><div id="reader"></div><div id="result"></div><button id="bNext" hidden>สแกนคนต่อไป</button><button id="bClose" hidden>ปิด</button></details>
+<details id="sFind" data-s="🔍 ค้นหาลูกค้า" data-c="#1f6fd6"><summary>🔍 ค้นหาลูกค้า</summary><input id="q" inputmode="tel"><button id="bFind">ค้นหา</button><div id="found"></div></details>
+<div id="admin" hidden>
+<details id="sSell" data-s="🎟️ ขายบัตร" data-c="#d63a7a"><summary>🎟️ ขายบัตร</summary><p>ตรวจยอดในแอปธนาคารก่อน</p><input id="name" placeholder="ชื่อผู้ซื้อ"><input id="phone" inputmode="tel" placeholder="เบอร์โทร">
+<label>ธรรมดา (ใบ)<input id="nn" type="number" min="0" value="1"></label><label>VIP (ใบ)<input id="nv" type="number" min="0" value="0"></label>
+<button id="bAdd">ยืนยันและสร้าง QR</button><div id="qrs"></div></details>
+<details id="sList" data-s="📋 รายชื่อลูกค้า" data-c="#e07a10"><summary>📋 รายชื่อลูกค้า</summary><button id="bAll">โหลดรายชื่อทั้งหมด</button><p id="stat"></p><input id="filter" placeholder="พิมพ์ชื่อหรือเบอร์เพื่อกรอง"><div id="list"></div>
+<button id="bCsv">ดาวน์โหลดรายชื่อสำรอง</button><button id="bDelSel">ลบรายการที่เลือก</button><button id="bDelAll">ลบประวัติทั้งหมด</button></details>
+<details id="sTeam" data-s="👥 ทีมงาน" data-c="#6a3de8"><summary>👥 ทีมงาน</summary><p>ตั้งรหัสให้ staff (ชื่อเดิม = เปลี่ยนรหัส, ชื่อใหม่ = เพิ่มคน)</p><input id="te" placeholder="ชื่อผู้ใช้ เช่น staff1" autocapitalize="none"><input id="tp" placeholder="รหัสใหม่ อย่างน้อย 8 ตัว"><button id="bNew">บันทึกรหัส</button><button id="bTeam">ดูรายชื่อทีมงาน</button><div id="members"></div>
+<p>รหัสของ admin</p><input id="old" type="password" placeholder="รหัสเดิม"><input id="new" type="password" placeholder="รหัสใหม่ อย่างน้อย 8 ตัว"><button id="bPw">เปลี่ยนรหัส admin</button></details>
+</div>
+<button id="bOut">ออกจากระบบ</button></main>
+<script>
+let cur=null;
+function nav(){
+ const secs=[...document.querySelectorAll("details[data-s]")],ok=s=>!s.dataset.off&&!s.closest("#admin[hidden]");
+ if(cur&&!ok(cur))cur=null;
+ secs.forEach(s=>{if(s.open!==(s===cur))s.open=s===cur});
+ const m=document.getElementById("nav");m.hidden=!!cur;document.getElementById("back").hidden=!cur;
+ const tile=(text,color,fn)=>{const b=document.createElement("button");b.textContent=text.replace(" ","\n");b.style.background=color;b.onclick=fn;return b};
+ const list=secs.filter(ok).map(s=>tile(s.dataset.s,s.dataset.c,()=>{cur=s;nav()}));
+ const link=document.body.dataset.link;
+ if(link){const [url,text]=link.split("|");list.push(tile(text,"#0f9d8a",()=>location.href=url))}
+ m.replaceChildren(...list);
+}
+function go(id){cur=document.getElementById(id);nav()}
+document.getElementById("back").onclick=()=>{window.stopCam&&window.stopCam();cur=null;nav();scrollTo(0,0)};
+document.querySelectorAll("details[data-s]>summary").forEach(x=>x.onclick=e=>e.preventDefault());
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,createUserWithEmailAndPassword,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,getDocs,collection,query,where,writeBatch,runTransaction,setDoc,deleteDoc,onSnapshot,Timestamp,updateDoc,serverTimestamp,getCountFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ▼▼ วางค่าจาก Firebase ของคุณตรงนี้ ▼▼
+const config={apiKey:"AIzaSyDPWdQml1_Ycq5OtpSmkDqw-e7EG4GIJyQ",authDomain:"my-concert-46466.firebaseapp.com",projectId:"my-concert-46466",appId:"1:68349227334:web:7ef66826dc4a02e955f547"};
+// ▲▲
+
+const fb=initializeApp(config),auth=getAuth(fb),db=getFirestore(fb),$=id=>document.getElementById(id);
+const tickets=collection(db,"tickets"),label=t=>t==="vip"?"VIP":"ธรรมดา",digits=s=>s.replace(/\D/g,"");
+let role,scanner,busy=false;
+const on=(id,fn)=>$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{await fn()}catch(e){alert("ทำรายการไม่สำเร็จ ตรวจเน็ตแล้วลองใหม่\n"+(e.code||e.message))}b.disabled=false};
+
+on("bLogin",async()=>{
+ let id=$("email").value.trim().toLowerCase();
+ if(!id.includes("@")){const m=await getDoc(doc(db,"login",id));id=m.data()?.email||id+"@myconcert.com"}
+ await signInWithEmailAndPassword(auth,id,$("pass").value);
+});
+on("bOut",async()=>{await signOut(auth);location.reload()});
+let me;
+onAuthStateChanged(auth,u=>{
+ if(!u)return;$("login").hidden=true;
+ const ref=doc(db,"users",u.uid);
+ onSnapshot(ref,snap=>{
+  me=snap.data();role=me?.role;
+  const ok=role==="admin"||(role==="staff"&&me.approved===true);
+  $("app").hidden=!ok;$("gate").hidden=ok;$("admin").hidden=role!=="admin";
+  const scan=role==="admin"||(me?.perms||["scan"]).includes("scan");
+  ["sScan","sFind"].forEach(i=>$(i).dataset.off=scan?"":"1");if(!scan){stopCam();closeResult()}
+  document.body.dataset.link=role==="admin"||(me?.perms||[]).some(p=>p!=="scan")?"shop.html|🛒 ร้านค้า":"";nav();
+  $("gform").hidden=!(role==="staff"&&!me.fullName);
+  $("gmsg").textContent=!role?"บัญชีนี้ไม่มีสิทธิ์ใช้งาน":!me.fullName?"ใส่ชื่อของคุณก่อนใช้งาน":`สวัสดี ${me.fullName} รอ admin อนุมัติ หน้านี้จะเปิดเอง`;
+  $("hello").textContent=`ผู้ใช้: ${me?.fullName||(role==="admin"?"admin":"")}`;
+  if(!ok){stopCam();closeResult();$("found").replaceChildren()}
+ });
+ setDoc(ref,{email:u.email},{merge:true}).catch(()=>{});
+});
+on("bName",async()=>{
+ const fullName=$("full").value.trim();
+ if(fullName.length<2)return alert("กรุณาใส่ชื่อ-นามสกุล");
+ await updateDoc(doc(db,"users",auth.currentUser.uid),{fullName});
+});
+on("bOut2",async()=>{await signOut(auth);location.reload()});
+const when=t=>t?.toDate().toLocaleString("th-TH")||"";
+const total=t=>t.normal+t.vip,came=t=>t.usedNormal+t.usedVip;
+const summary=t=>`${t.name} | ${t.phone}\nซื้อ ${total(t)} ใบ (ธรรมดา ${t.normal}, VIP ${t.vip}) | เข้าแล้ว ${came(t)}`;
+const who=e=>e.replace(/(\.\d+)?@myconcert\.com$/,"");
+const history=t=>t.log.map(l=>`${when(l.at)} ${l.name?l.name+" ("+who(l.by)+")":who(l.by)} ให้เข้า ธรรมดา ${l.n} VIP ${l.v}`).join("\n");
+const el=(tag,text="")=>{const e=document.createElement(tag);e.textContent=text;return e};
+const button=(text,fn)=>{const b=el("button",text);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert("ไม่สำเร็จ: "+e.message)}b.disabled=false};return b};
+let hideTimer,camTimer;
+function closeResult(){clearTimeout(hideTimer);$("result").replaceChildren();$("bNext").hidden=$("bClose").hidden=true}
+function show(color,text,...extra){clearTimeout(hideTimer);const d=el("div",text);d.className="box";d.style.background=color;$("result").replaceChildren(d,...extra);$("bNext").hidden=$("bClose").hidden=false;go("sScan");d.scrollIntoView()}
+window.stopCam=()=>stopCam();
+async function lookup(id){
+ show("#666","กำลังตรวจ...");
+ try{
+  const s=await getDoc(doc(tickets,id));
+  if(!s.exists())return show("#c62828","ไม่พบบัตรนี้\nห้ามเข้า");
+  const t=s.data(),ln=t.normal-t.usedNormal,lv=t.vip-t.usedVip;
+  if(t.void)return show("#c62828","บัตรถูกยกเลิก\nห้ามเข้า");
+  if(ln+lv===0)return show("#b26a00",`ใช้ครบแล้ว ห้ามเข้า\n${summary(t)}\n${history(t)}`);
+  const field=(name,left)=>{const l=el("label",`${name}: เข้าตอนนี้กี่คน (เหลือ ${left})`),i=el("input");i.type="number";i.min=0;i.max=left;i.value=left;l.append(i);return[l,i]};
+  const [a,n]=field("ธรรมดา",ln),[b,v]=field("VIP",lv);
+  show(lv?"#8a6500":"#1b7f3b",`บัตรถูกต้อง\n${summary(t)}${t.log.length?"\n"+history(t):""}`,a,b,button("ให้เข้า และให้ริสแบนด์",()=>admit(id,+n.value,+v.value)));
+ }catch(e){show("#c62828","ตรวจไม่ได้ อย่าเพิ่งให้เข้า\nเช็กเน็ตแล้วสแกนใหม่")}
+}
+async function admit(id,n,v){
+ if(!Number.isInteger(n)||!Number.isInteger(v)||n<0||v<0||n+v===0)return alert("ใส่จำนวนคนให้ถูกต้อง");
+ const ref=doc(tickets,id);
+ await runTransaction(db,async tx=>{
+  const t=(await tx.get(ref)).data();
+  if(!t||t.void||t.usedNormal+n>t.normal||t.usedVip+v>t.vip)throw new Error("จำนวนเกินที่เหลือ อาจมี staff อื่นสแกนแล้ว ให้สแกนใหม่");
+  tx.update(ref,{usedNormal:t.usedNormal+n,usedVip:t.usedVip+v,log:[...t.log,{by:auth.currentUser.email,name:me.fullName||"admin",n,v,at:Timestamp.now()}]});
+ });
+ show("#1b7f3b",`เรียบร้อย ให้ริสแบนด์\nธรรมดา ${n} เส้น\nVIP ${v} เส้น`);
+ hideTimer=setTimeout(closeResult,6000);
+}
+async function stopCam(){
+ clearTimeout(camTimer);const c=scanner;scanner=null;$("bScan").textContent="เปิดกล้องสแกน";
+ if(c){await c.stop();c.clear()}
+}
+async function startCam(){
+ closeResult();if(scanner)return;
+ const c=new Html5Qrcode("reader");let done=false;
+ await c.start({facingMode:"environment"},{fps:10,qrbox:250},async text=>{if(done)return;done=true;await stopCam();await lookup(text.replaceAll("/",""))});
+ scanner=c;$("bScan").textContent="ปิดกล้อง";camTimer=setTimeout(stopCam,30000);
+}
+on("bScan",()=>scanner?stopCam():startCam());
+on("bNext",startCam);
+$("bClose").onclick=closeResult;
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCam()});
+document.querySelectorAll("details").forEach(d=>d.addEventListener("toggle",()=>{
+ if(!d.open){if(d.querySelector("#qrs"))$("qrs").replaceChildren();return}
+ stopCam();document.querySelectorAll("#app > details, #admin > details").forEach(o=>{if(o!==d&&!o.contains(d)&&!d.contains(o))o.open=false});
+}));
+function ticketImage(id,t){
+ const tmp=el("div");new QRCode(tmp,{text:id,width:400,height:400});
+ const c=el("canvas");c.width=480;c.height=560;const x=c.getContext("2d");
+ x.fillStyle="#fff";x.fillRect(0,0,480,560);x.drawImage(tmp.querySelector("canvas"),40,40);
+ x.fillStyle="#000";x.textAlign="center";x.font="28px sans-serif";x.fillText(t.name,240,490,440);x.fillText(`ธรรมดา ${t.normal}  VIP ${t.vip}  ${id.slice(0,6)}`,240,535,440);
+ const a=el("a","บันทึกรูปบัตร");a.href=c.toDataURL();a.download=`ticket-${id.slice(0,6)}.png`;
+ const d=el("div");d.append(c,a,button("ปิดรูป QR",async()=>d.remove()));return d;
+}
+on("bAdd",async()=>{
+ const name=$("name").value.trim(),phone=digits($("phone").value),normal=+$("nn").value,vip=+$("nv").value;
+ if(!name||phone.length<9||![normal,vip].every(x=>Number.isInteger(x)&&x>=0&&x<=100)||normal+vip===0)return alert("กรอกชื่อ เบอร์ และจำนวนให้ถูกต้อง");
+ if(!confirm(`${name} ธรรมดา ${normal} VIP ${vip} ได้รับเงินแล้ว?`))return;
+ const ref=doc(tickets),t={name,phone,normal,vip,usedNormal:0,usedVip:0,log:[],void:false};
+ await setDoc(ref,{...t,createdAt:serverTimestamp()});
+ $("qrs").replaceChildren(ticketImage(ref.id,t));$("name").value=$("phone").value="";
+});
+
+function card(s){
+ const t=s.data(),row=el("div");row.className="card";
+ if(role==="admin"){const c=el("input");c.type="checkbox";c.value=s.id;row.append(c)}
+ const d=el("details");d.append(el("summary",`${t.name} | ${total(t)} ใบ | เข้า ${came(t)}`));
+ d.append(el("div",summary(t)+(t.log.length?"\n"+history(t):"")));
+ d.append(button("ตรวจบัตร / ให้เข้า",async()=>{d.open=false;await lookup(s.id)}));
+ if(role==="admin")d.append(button("เรียก QR อีกครั้ง",async()=>{d.append(ticketImage(s.id,t))}));
+ d.addEventListener("toggle",()=>{if(!d.open)d.querySelectorAll("canvas").forEach(c=>c.parentElement.remove())});
+ row.append(d);return row;
+}
+on("bFind",async()=>{
+ const r=await getDocs(query(tickets,where("phone","==",digits($("q").value))));
+ $("found").replaceChildren(...r.docs.map(card));if(r.empty)$("found").textContent="ไม่พบเบอร์นี้";
+});
+let all=[];
+function render(){
+ const q=$("filter").value.trim().toLowerCase();
+ const hit=all.filter(s=>(s.data().name+" "+s.data().phone).toLowerCase().includes(q));
+ $("list").replaceChildren(...hit.slice(0,50).map(card));
+ if(hit.length>50)$("list").append(el("p",`แสดง 50 จาก ${hit.length} รายการ พิมพ์ชื่อเพื่อค้นหา`));
+}
+async function load(){
+ all=(await getDocs(tickets)).docs;
+ const sum=k=>all.reduce((a,s)=>a+(s.data()[k]||0),0);
+ $("stat").textContent=`${all.length} ออเดอร์ | ธรรมดา ${sum("normal")} (เข้า ${sum("usedNormal")}) | VIP ${sum("vip")} (เข้า ${sum("usedVip")})`;
+ render();
+}
+on("bAll",load);
+$("filter").oninput=render;
+on("bCsv",async()=>{
+ await load();
+ const cell=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replaceAll('"','""')}"`;
+ const rows=all.map(s=>{const t=s.data();return[s.id.slice(0,6),t.name,"'"+t.phone,t.normal,t.vip,came(t),history(t)].map(cell).join(",")});
+ const a=el("a");a.href=URL.createObjectURL(new Blob(["\ufeffรหัส,ชื่อ,เบอร์,ธรรมดา,VIP,เข้าแล้ว,ประวัติสแกน\n"+rows.join("\n")],{type:"text/csv"}));a.download="backup.csv";a.click();
+});
+async function remove(ids){
+ for(let i=0;i<ids.length;i+=400){const b=writeBatch(db);ids.slice(i,i+400).forEach(id=>b.delete(doc(tickets,id)));await b.commit()}
+ $("found").replaceChildren();$("qrs").replaceChildren();await load();alert(`ลบแล้ว ${ids.length} รายการ`);
+}
+on("bDelSel",async()=>{
+ const ids=[...new Set([...document.querySelectorAll(".card input:checked")].map(c=>c.value))];
+ if(!ids.length)return alert("ติ๊กเลือกรายการก่อน");
+ if(confirm(`ลบ ${ids.length} รายการ? QR จะใช้ไม่ได้และกู้คืนไม่ได้`))await remove(ids);
+});
+on("bDelAll",async()=>{
+ if(prompt("ลบลูกค้าทั้งหมด กู้คืนไม่ได้ (ดาวน์โหลดรายชื่อสำรองก่อน)\nพิมพ์ ลบทั้งหมด เพื่อยืนยัน")!=="ลบทั้งหมด")return;
+ await remove((await getDocs(tickets)).docs.map(s=>s.id));
+});
+const auth2=getAuth(initializeApp(config,"maker"));
+const nameOf=u=>u.name||(u.email?who(u.email):"");
+async function members(){
+ const r=await getDocs(collection(db,"users"));
+ $("members").replaceChildren(...r.docs.filter(m=>m.data().role==="staff").map(m=>{
+  const u=m.data(),d=el("div",`${nameOf(u)||m.id.slice(0,6)} | ${u.fullName||"ยังไม่ใส่ชื่อ"}\n${u.approved?"อนุมัติแล้ว":"ยังไม่อนุมัติ"}`);d.className="card";
+  const act=(text,fn)=>d.append(button(text,async()=>{await fn();await members()}));
+  if(u.approved)act("ยกเลิกอนุมัติ",()=>updateDoc(m.ref,{approved:false}));
+  else if(u.fullName)act("อนุมัติ",()=>updateDoc(m.ref,{approved:true}));
+  if(u.fullName)act("ให้ใส่ชื่อใหม่",()=>updateDoc(m.ref,{fullName:"",approved:false}));
+  for(const [k,text] of [["scan","สแกนบัตร"],["drink","ขายเครื่องดื่ม"],["food","ขายของกิน"]]){
+   const l=el("label"),c=el("input"),p=u.perms||["scan"];c.type="checkbox";c.style.width="auto";c.checked=p.includes(k);
+   c.onchange=async()=>{const n=new Set((await getDoc(m.ref)).data().perms||["scan"]);c.checked?n.add(k):n.delete(k);await updateDoc(m.ref,{perms:[...n]})};
+   l.append(c," "+text);d.append(l,el("br"));
+  }
+  act("ปิดสิทธิ์",async()=>{if(confirm("ปิดสิทธิ์บัญชีนี้?"))await deleteDoc(m.ref)});
+  return d;
+ }));
+}
+on("bTeam",members);
+on("bNew",async()=>{
+ const name=$("te").value.trim().toLowerCase(),pw=$("tp").value;
+ if(!/^[a-z0-9]{3,20}$/.test(name)||pw.length<8)return alert("ชื่อใช้ a-z และตัวเลข 3-20 ตัว รหัสอย่างน้อย 8 ตัว");
+ const email=`${name}.${Date.now()}@myconcert.com`;
+ const c=await createUserWithEmailAndPassword(auth2,email,pw);
+ const old=(await getDocs(collection(db,"users"))).docs.filter(m=>m.data().role==="staff"&&nameOf(m.data())===name);
+ const b=writeBatch(db);
+ b.set(doc(db,"users",c.user.uid),{role:"staff",email,name});b.set(doc(db,"login",name),{email});old.forEach(m=>b.delete(m.ref));
+ await b.commit();await signOut(auth2);$("te").value=$("tp").value="";await members();alert(`ตั้งรหัสให้ ${name} แล้ว`);
+});
+on("bPw",async()=>{
+ const pw=$("new").value;
+ if(pw.length<8)return alert("รหัสใหม่อย่างน้อย 8 ตัว");
+ await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,$("old").value));
+ await updatePassword(auth.currentUser,pw);$("old").value=$("new").value="";alert("เปลี่ยนรหัสแล้ว");
+});
+</script></body></html>
