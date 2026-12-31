@@ -161,12 +161,12 @@ let lastNo=0;
 async function save(list,c,data,extra){
  const sale=doc(collection(db,"sales")),queued=queueOn&&list.length;
  await runTransaction(db,async tx=>{
-  const ctr=queued?doc(db,"counters",dayKey()):null,no=ctr?((await tx.get(ctr)).data()?.n||0)+1:0;lastNo=no;
+  const ctr=list.length?doc(db,"counters","all"):null,no=ctr?((await tx.get(ctr)).data()?.n||0)+1:0;lastNo=no;
   const use=Object.entries(need(list)),snaps=[];for(const [id] of use)snaps.push(await tx.get(doc(db,"products",id)));
   if(extra&&(await tx.get(extra.ref)).exists())throw new Error("ลูกค้านี้จัดโต๊ะแล้ว");
   snaps.forEach((s,k)=>{const left=(s.data()?.stock??0)-use[k][1];if(left<0)throw new Error((s.data()?.name||"สินค้า")+" สต๊อกไม่พอ");tx.update(s.ref,{stock:left})});
   if(ctr)tx.set(ctr,{n:no});
-  if(list.length)tx.set(sale,{items:list,cat:c,...data,...who(),at:serverTimestamp(),void:false,...(queued?{no,status:"wait",packer:""}:{})});
+  if(list.length)tx.set(sale,{items:list,cat:c,...data,...who(),at:serverTimestamp(),void:false,...(no?{no}:{}),...(queued?{status:"wait",packer:""}:{})});
   if(extra)tx.set(extra.ref,{...extra.data,sale:list.length?sale.id:""});
  });
  return sale.id;
@@ -175,14 +175,14 @@ async function sell(method,table,customer){
  const list=items(),total=sum(list),id=await save(list,cat,{total,method,table,...(customer?{debt:true,paid:false,customer}:{})});
  cart={};draw();
  const r=el("div");r.className="card paper";
- if(lastNo){const h=el("h2",`ออเดอร์ ${no3(lastNo)}`);r.append(h)}
- r.append(el("h3","ลั่นทุ่งแคมป์"),el("div",`บิล ${id.slice(0,6)}\n${new Date().toLocaleString("th-TH")}\nผู้ขาย ${who().name}${table?"\nโต๊ะ "+table:""}${customer?"\nลูกค้า "+customer:""}\n----------------\n${list.map(i=>`${i.name} x${i.qty} = ${i.price*i.qty}`+(i.parts?"\n"+i.parts.map(c=>`  - ${c.name} x${c.qty*i.qty}`).join("\n"):"")).join("\n")}\n----------------\nรวม ${total} บาท (${method})`));
- $("receipt").replaceChildren(r,btn("🖨️ พิมพ์ใบเสร็จ",async()=>{let p=$("printArea");if(!p){p=el("div");p.id="printArea";document.body.append(p)}p.replaceChildren(r.cloneNode(true));print()}),btn("🖼️ บันทึก/แชร์ใบเสร็จเป็นรูป",async()=>shareReceipt(r.innerText,id)),btn("บิลใหม่",async()=>$("receipt").replaceChildren()));$("receipt").scrollIntoView();
+ if(lastNo){const h=el("h2",`เลขออเดอร์ ${no3(lastNo)}`);r.append(h)}
+ r.append(el("h3","ลั่นทุ่งแคมป์"),el("div",`${new Date().toLocaleString("th-TH")}\nผู้ขาย ${who().name}${table?"\nโต๊ะ "+table:""}${customer?"\nลูกค้า "+customer:""}\n----------------\n${list.map(i=>`${i.name} x${i.qty} = ${i.price*i.qty}`+(i.parts?"\n"+i.parts.map(c=>`  - ${c.name} x${c.qty*i.qty}`).join("\n"):"")).join("\n")}\n----------------\nรวม ${total} บาท (${method})`));
+ $("receipt").replaceChildren(r,btn("🖨️ พิมพ์ใบเสร็จ",async()=>{let p=$("printArea");if(!p){p=el("div");p.id="printArea";document.body.append(p)}p.replaceChildren(r.cloneNode(true));print()}),btn("🖼️ บันทึก/แชร์ใบเสร็จเป็นรูป",async()=>shareReceipt(r.innerText,lastNo?no3(lastNo):id.slice(0,6))),btn("บิลใหม่",async()=>$("receipt").replaceChildren()));$("receipt").scrollIntoView();
 }
 async function shareReceipt(text,id){
  const lines=text.split("\n"),c=el("canvas");c.width=384;c.height=lines.length*36+40;const x=c.getContext("2d");
  x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";x.font="24px sans-serif";lines.forEach((l,k)=>x.fillText(l,10,40+k*36,364));
- const file=new File([await(await fetch(c.toDataURL())).blob()],`bill-${id.slice(0,6)}.png`,{type:"image/png"});
+ const file=new File([await(await fetch(c.toDataURL())).blob()],`bill-${id}.png`,{type:"image/png"});
  if(navigator.canShare?.({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});
  const a=el("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();
 }
@@ -198,11 +198,10 @@ let queueOn=false,orders=[],packers=[],packStarted=false,working=false,mineId=""
 const uid=()=>auth.currentUser.uid;
 const isAdm=()=>me.role==="admin";
 const canPack=()=>!isAdm()&&(me.perms||[]).includes("pack");
-const no3=n=>"#"+String(n??0).padStart(3,"0");
+const no3=n=>String(n??0).padStart(5,"0");
 const ms=t=>t?.toDate?t.toDate().getTime():Date.now();
 const live=s=>orders.filter(o=>o.status===s&&!o.void).sort((a,b)=>ms(a.at)-ms(b.at)||a.no-b.no);
 const myOrder=()=>live("packing").find(o=>o.packer===uid());
-const dayKey=()=>{const d=new Date(Date.now()-6*3600e3);return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
 function beep(){
  if(!audio)return;audio.resume?.();
  [0,.25,.5].forEach((t,k)=>{const o=audio.createOscillator(),g=audio.createGain();o.type="square";o.frequency.value=[880,1175,1568][k];g.gain.value=.5;o.connect(g);g.connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.2)});
