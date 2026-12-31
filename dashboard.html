@@ -1,0 +1,68 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>แดชบอร์ด</title><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}body{font-family:'Kanit',sans-serif;background:#f4f5fb;color:#0b0d1f;margin:0 auto;max-width:480px;padding:12px;font-size:19px;font-weight:600;line-height:1.5}
+.head{background:linear-gradient(135deg,#3730a3,#5b4be0);color:#fff;border-radius:22px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}.head b{font-size:26px}.head a{color:#fff;text-decoration:none;font-size:18px;border:2px solid #fff8;border-radius:12px;padding:8px 14px}
+button,select{font-family:inherit;font-size:20px;font-weight:700;border-radius:14px;border:2px solid #c3c6da;background:#fff;color:#0b0d1f;min-height:54px;padding:8px}
+#bar{display:flex;gap:8px;margin:10px 0}#bar select{flex:1}#bar button{background:#4338ca;border-color:#4338ca;color:#fff;padding:8px 18px}
+#tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:#e4e6f4;border-radius:18px;padding:5px}#tabs button{border:0;background:transparent;font-size:19px;padding:6px 0}#tabs button.on{background:#4338ca;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.wide{grid-column:1/-1}
+.box{background:#fff;border:1px solid #dfe1ee;border-radius:20px;padding:14px 16px;min-width:0}.box small{font-size:18px;color:#2f3350;display:block}.box .n{font-size:34px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}.hi{background:#14172b;color:#fff;border:0}.hi small{color:#dfe1ff}.hi .n{font-size:48px;color:#fde047}
+h3{margin:0 0 8px;font-size:22px}.row{display:flex;justify-content:space-between;gap:10px;margin-top:8px}.row span{min-width:0;overflow-wrap:anywhere}.row b{white-space:nowrap}
+.track{height:14px;border-radius:9px;background:#e4e6f4;overflow:hidden;margin-top:4px}.track i{display:block;height:100%;background:#4338ca}.low{color:#b91c1c}.low .track i{background:#b91c1c}
+#msg{text-align:center;padding:20px}
+@media(min-width:700px){body{max-width:960px}.grid{grid-template-columns:repeat(4,1fr)}.half{grid-column:span 2}}
+</style></head><body>
+<div class="head"><b>📊 แดชบอร์ด</b><a href="index.html">← กลับ</a></div>
+<div id="bar"><select id="range"><option value="0">วันนี้</option><option value="1">เมื่อวาน</option><option value="all">ขายของ ทั้งหมด</option></select><button id="bRef">🔄 รีเฟรช</button></div>
+<div id="tabs"></div><div id="msg">กำลังโหลด...</div><div id="view" class="grid"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,getDocs,collection,query,where,Timestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const fb=initializeApp({apiKey:"AIzaSyDPWdQml1_Ycq5OtpSmkDqw-e7EG4GIJyQ",authDomain:"my-concert-46466.firebaseapp.com",projectId:"my-concert-46466",appId:"1:68349227334:web:7ef66826dc4a02e955f547"}),auth=getAuth(fb),db=getFirestore(fb),$=id=>document.getElementById(id);
+const el=(t,x,c)=>{const e=document.createElement(t);if(x!==undefined)e.textContent=x;if(c)e.className=c;return e};
+const baht=n=>Math.round(n).toLocaleString("th-TH")+" ฿",num=n=>n.toLocaleString("th-TH"),sum=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
+const TABS=["ภาพรวม","ขายของ","บัตร","สต๊อก"];let tab=0,tickets=[],sales=[],products=[],busy=false;
+const big=(label,value,cls="")=>{const b=el("div",undefined,"box "+cls);b.append(el("small",label),el("div",value,"n"));return b};
+function list(title,rows,fmt,cls="half wide"){
+ const b=el("div",undefined,"box "+cls);b.append(el("h3",title));const max=Math.max(1,...rows.map(r=>r[1]));
+ if(!rows.length)b.append(el("div","ยังไม่มีข้อมูล"));
+ rows.forEach(([k,v,low])=>{const w=el("div",undefined,low?"low":""),r=el("div",undefined,"row"),t=el("div",undefined,"track"),i=el("i");i.style.width=Math.max(0,v/max*100)+"%";t.append(i);r.append(el("span",k),el("b",fmt(v)));w.append(r,t);b.append(w)});
+ return b;
+}
+function group(arr,key,val){const g={};arr.forEach(x=>{const k=key(x);g[k]=(g[k]||0)+(val(x)||0)});return Object.entries(g).sort((a,b)=>b[1]-a[1])}
+function draw(){
+ $("tabs").replaceChildren(...TABS.map((t,k)=>{const b=el("button",t,k===tab?"on":"");b.onclick=()=>{tab=k;draw()};return b}));
+ const s=sales.filter(x=>!x.void),rev=sum(s,x=>x.total),cost=sum(s,x=>sum(x.items,i=>(i.cost||0)*i.qty)),owe=sum(s.filter(x=>x.debt&&!x.paid),x=>x.total);
+ const t=tickets.filter(x=>!x.void),per=x=>x.seats||1,people=sum(t,x=>x.normal+x.vip*per(x)),inside=sum(t,x=>(x.usedNormal||0)+(x.usedVip||0)),money=sum(t,x=>x.amount),items=s.flatMap(x=>x.items);
+ const entry=()=>list("คนเข้างาน",[["เข้าแล้ว",inside],["ยังไม่เข้า",people-inside]],num,"wide");
+ let v;
+ if(tab===0)v=[big("ยอดขายของ",baht(rev),"hi wide half"),big("เงินค่าบัตรรวม",baht(money),"hi wide half"),big("กำไรขายของ",baht(rev-cost)),big("ค้างจ่าย",baht(owe)),big("คนซื้อบัตร",num(people)),big("เข้างานแล้ว",num(inside)),entry(),list("ขายดี 5 อันดับ",group(items,i=>i.name,i=>i.qty).slice(0,5),num,"wide")];
+ if(tab===1)v=[big("ยอดขาย",baht(rev),"hi wide"),big("จำนวนบิล",num(s.length)),big("กำไร",baht(rev-cost)),big("ต้นทุน",baht(cost)),big("ค้างจ่าย",baht(owe)),
+  list("คนขาย",group(s,x=>x.name,x=>x.total),baht),list("วิธีรับเงิน",group(s,x=>x.debt?"ค้างจ่าย":x.method,x=>x.total),baht),list("สินค้า (จำนวน)",group(items,i=>i.name,i=>i.qty),num),list("ช่วงเวลา",group(s,x=>String(x.at.toDate().getHours()).padStart(2,"0")+":00 น.",x=>x.total).sort((a,b)=>a[0].localeCompare(b[0])),baht)];
+ if(tab===2)v=[big("เงินค่าบัตรรวม",baht(money),"hi wide"),big("คนทั้งหมด",num(people)),big("เข้าแล้ว",num(inside)),big("บัตรธรรมดา",num(sum(t,x=>x.normal))),big("โต๊ะ VIP",num(sum(t,x=>x.vip))),entry(),
+  list("ช่องทางขาย (คน)",group(t,x=>x.channel||"ไม่ระบุ",x=>x.normal+x.vip*per(x)),num),list("คนขายบัตร (บาท)",group(t,x=>x.soldBy||"ไม่ระบุ",x=>x.amount),baht)];
+ if(tab===3){const st=products.filter(p=>!p.set&&p.track!==false).sort((a,b)=>a.stock-b.stock);
+  v=[big("สินค้าที่นับสต๊อก",num(st.length)),big("ใกล้หมด (10 หรือน้อยกว่า)",num(st.filter(p=>p.stock<=10).length)),list("คงเหลือ (น้อยไปมาก)",st.map(p=>[p.name,p.stock,p.stock<=10]),num,"wide")]}
+ $("view").replaceChildren(...v);
+}
+async function load(all){
+ if(busy)return;busy=true;$("msg").textContent="กำลังโหลด...";$("msg").hidden=false;
+ try{
+  const r=$("range").value;let q=collection(db,"sales");
+  if(r!=="all"){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-Number(r));const e=new Date(d);e.setDate(e.getDate()+1);q=query(q,where("at",">=",Timestamp.fromDate(d)),where("at","<",Timestamp.fromDate(e)))}
+  sales=(await getDocs(q)).docs.map(d=>d.data()).filter(x=>x.at);
+  if(all){tickets=(await getDocs(collection(db,"tickets"))).docs.map(d=>d.data());products=(await getDocs(collection(db,"products"))).docs.map(d=>d.data())}
+  draw();$("msg").textContent="ข้อมูลเมื่อ "+new Date().toLocaleTimeString("th-TH")+" (กด รีเฟรช เพื่อดูล่าสุด)";
+ }catch(e){console.warn(e);$("msg").textContent="โหลดไม่ได้ เช็กเน็ต แล้วกด รีเฟรช"}
+ busy=false;
+}
+$("bRef").onclick=()=>load(true);$("range").onchange=()=>load(false);
+onAuthStateChanged(auth,async u=>{
+ if(!u){$("msg").textContent="กรุณาเข้าระบบก่อน แล้วเปิดแดชบอร์ดอีกครั้ง";return}
+ const me=(await getDoc(doc(db,"users",u.uid))).data();
+ if(me?.role!=="admin"){$("msg").textContent="หน้านี้สำหรับ admin";return}
+ load(true);
+});
+</script></body></html>
