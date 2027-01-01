@@ -12,7 +12,13 @@ h3{margin:0 0 8px;font-size:22px}.row{display:flex;justify-content:space-between
 .track{height:14px;border-radius:9px;background:#e4e6f4;overflow:hidden;margin-top:4px}.track i{display:block;height:100%;background:#4338ca}.low{color:#b91c1c}.low .track i{background:#b91c1c}
 #msg{text-align:center;padding:20px}
 @media(min-width:700px){body{max-width:960px}.grid{grid-template-columns:repeat(4,1fr)}.half{grid-column:span 2}}
-</style></head><body>
+</style><style id="neon">html{background:#0b0720}body{color:#fff;background:radial-gradient(420px 300px at 0% 0%,rgba(124,77,255,.5),transparent 70%),radial-gradient(380px 340px at 100% 45%,rgba(255,46,147,.3),transparent 70%),#0b0720;background-attachment:fixed;min-height:100vh}
+.head{background:linear-gradient(135deg,#4b1fa8,#c2238a 75%,#ff7a1a)}
+#tabs{background:#1d1540}#tabs button{color:#c9c0ff;background:transparent}#tabs button.on{background:linear-gradient(90deg,#ff2e93,#ff7a1a);color:#fff}
+.box{background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.17);box-shadow:0 10px 26px rgba(0,0,0,.35)}.box small{color:#c9c0ff}
+.hi{background:linear-gradient(135deg,#4b1fa8,#e0268a);border:0}.hi small{color:#fff}
+.track{background:rgba(255,255,255,.12)}.track i{background:linear-gradient(90deg,#8b5cff,#ff2e93)}.low{color:#ff8fa3}.low .track i{background:#ff4d6d}
+#bar button{background:linear-gradient(135deg,#8b5cff,#5b33f0);border:0}</style></head><body>
 <div class="head"><b>📊 แดชบอร์ด</b><a href="index.html">← กลับ</a></div>
 <div id="bar"><select id="range"><option value="0">วันนี้</option><option value="1">เมื่อวาน</option><option value="all">ขายของ ทั้งหมด</option></select><button id="bRef">🔄 รีเฟรช</button></div>
 <div id="tabs"></div><div id="msg">กำลังโหลด...</div><div id="view" class="grid"></div>
